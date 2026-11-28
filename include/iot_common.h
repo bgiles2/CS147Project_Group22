@@ -4,13 +4,12 @@
 #include <SPI.h>
 #include "iot_pins.h"
 
-inline void iotStartSerial(const char* activityName) {
+inline void iotStartSerial() {
   Serial.begin(115200);
   delay(600);
   Serial.println();
   Serial.println("========================================");
-  Serial.print("IoT@UCI Activity: ");
-  Serial.println(activityName);
+  Serial.print("Washing Machine Sensor");
   Serial.println("========================================");
 }
 
