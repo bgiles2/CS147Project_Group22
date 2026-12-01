@@ -8,11 +8,10 @@
 
 // -----------------------------------------------------------------------------
 // Interactive Serial console commands while running:
-//   HELP | STATUS | PUB | PUBKEY | CA GOOD | CA WRONG | PROVISION | FORGET
 // -----------------------------------------------------------------------------
 
 inline void printHelp() {
-  Serial.println("Commands: HELP | STATUS | PUB | PUBKEY | CA GOOD | CA WRONG | PROVISION | FORGET");
+  Serial.println("Commands: HELP | STATUS | PUB | PUBKEY | PROVISION | FORGET");
 }
 
 inline void printStatus() {
@@ -25,7 +24,6 @@ inline void printStatus() {
   printCredentials();
   Serial.print("  Wi-Fi: "); Serial.println(isWiFiConnected() ? "connected" : "down");
   Serial.print("  MQTT : "); Serial.println(mqttStateText(mq.mqtt.state()));
-  Serial.print("  TLS CA: "); Serial.println(mq.useWrongCa ? "WRONG CA (demo)" : "ISRG Root X1");
   Serial.print("  signing: "); Serial.println(ecc.signing ? "ATECC608A slot 0" : "off");
   Serial.print("  published ok/failed: "); Serial.print(tel.pubOk); Serial.print("/"); Serial.print(tel.pubFail);
   Serial.print("  signed ok/failed: "); Serial.print(ecc.sigOk); Serial.print("/"); Serial.println(ecc.sigFail);
@@ -57,12 +55,6 @@ inline void handleCommand(String line) {
     char hex[129];
     toHex(ecc.devicePubKey, 64, hex);
     Serial.println(hex);
-    return;
-  }
-
-  if (line == "CA WRONG" || line == "CA GOOD") {
-    switchMqttCa(line == "CA WRONG");
-    Serial.println("OK reconnecting with the selected CA");
     return;
   }
 

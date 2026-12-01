@@ -25,8 +25,8 @@ struct IoTMqttState {
   String topicSig;
   String topicPubkey;
   String topicStatus;
+  String topicDone;
   String clientId;
-  bool useWrongCa = false;        // "CA WRONG" demo: verification must make handshake fail
   uint32_t backoffMs = BACKOFF_START_MS;
   uint32_t lastMqttTry = 0;
   uint32_t reconnects = 0;
@@ -44,8 +44,9 @@ inline void initMqtt(const char* teamId) {
   st.teamId         = teamId;
   st.topicTelemetry = String("iot/") + teamId + "/telemetry";
   st.topicSig       = String("iot/") + teamId + "/telemetry/sig";
-  st.topicPubkey    = String("iot/") + teamId + "/pubkey";
-  st.topicStatus    = String("iot/") + teamId + "/status";
+  st.topicPubkey = String("iot/") + teamId + "/pubkey";
+  st.topicStatus = String("iot/") + teamId + "/status";
+  st.topicDone = String("iot/") + teamId +"/telemetry/done";
 
   uint64_t chip = ESP.getEfuseMac();
   char idbuf[32];
@@ -66,13 +67,8 @@ inline void configureMqtt() {
   auto& st = iotMqtt();
   const auto& creds = iotCreds();
 
-  if (st.useWrongCa) {
-    st.net.setCACert(WRONG_CA_PEM);
-    Serial.println("Wrong CA");
-  } else {
-    Serial.println("ISRG Root X1 CA");
-    st.net.setCACert(ISRG_ROOT_X1_PEM);
-  }
+  Serial.println("ISRG Root X1 CA");
+  st.net.setCACert(ISRG_ROOT_X1_PEM);
 
   st.mqtt.setServer(creds.mqttHost.c_str(), MQTT_PORT);   // pointer kept: creds must stay put
   st.mqtt.setKeepAlive(MQTT_KEEPALIVE_S);
@@ -161,14 +157,4 @@ inline void goOfflineCleanly() {
     st.mqtt.publish(st.topicStatus.c_str(), "offline", true);
     st.mqtt.disconnect();
   }
-}
-
-inline void switchMqttCa(bool wrongCa) {
-  auto& st = iotMqtt();
-  st.useWrongCa = wrongCa;
-  goOfflineCleanly();
-  st.net.stop();
-  configureMqtt();
-  st.backoffMs = BACKOFF_START_MS;
-  st.lastMqttTry = millis() - st.backoffMs;   // try again right away
 }

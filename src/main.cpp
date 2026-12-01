@@ -24,7 +24,7 @@
 // Serial commands while running: HELP, STATUS, PUB, PUBKEY, CA GOOD, CA WRONG, PROVISION, FORGET
 
 // ---------------- Team settings (not secret) ----------------
-#define TEAM_ID "T22"   // your team number from Canvas, e.g. "T07"
+#define TEAM_ID "T22"
 
 void setup() {
   iotStartSerial();
@@ -37,7 +37,7 @@ void setup() {
   initMqtt(TEAM_ID);
 
   Serial.println("Type PROVISION (new credentials) or FORGET (erase) within 3 s...");
-  iotDisplayLines("Lab 6 harden", "PROVISION/FORGET?", "(3 s, Serial)");
+  iotDisplayLines("Washing Machine Sensor", "PROVISION/FORGET?", "(3 s, Serial)");
   String cmd = iotReadLine(3000);
   cmd.toUpperCase();
   if (cmd == "FORGET") forgetCredentials();
@@ -45,7 +45,7 @@ void setup() {
   bool haveCreds = loadCredentials();
   if (cmd == "PROVISION" || !haveCreds) {
     if (!haveCreds) Serial.println("No credentials in NVS yet.");
-    iotDisplayLines("Lab 6 harden", "Provisioning:", "use Serial Monitor");
+    iotDisplayLines("Washing Machine Sensor", "Provisioning:", "use Serial Monitor");
     runProvisioning();
   } else {
     Serial.println("Credentials loaded from NVS:");
@@ -62,6 +62,7 @@ void loop() {
   maintainWiFi();
   maintainMqtt();
   mqttLoop();
+  updateTelemetry();
 
   static uint32_t lastPub = 0;
   if (iotEvery(PERIOD_MS, lastPub)) {
