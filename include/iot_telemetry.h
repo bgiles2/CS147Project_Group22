@@ -263,7 +263,7 @@ inline void updateTelemetry() {
   st.lastSampleMs = now; //update time since last sample
 
   //sensor reading
-  AccelG a; //gets
+  AccelG a;
   //read latest x, y, and z values
   if (!readAccelG(a))
     return; //return if unable to read

@@ -12,14 +12,14 @@
 // Part A: MQTT over TLS with broker certificate verification and backoff retry.
 // -----------------------------------------------------------------------------
 
-constexpr uint16_t MQTT_PORT        = 8883;   // MQTT over TLS
+constexpr uint16_t MQTT_PORT = 8883;// MQTT over TLS
 constexpr uint16_t MQTT_KEEPALIVE_S = 15;
 constexpr uint32_t BACKOFF_START_MS = 1000;
-constexpr uint32_t BACKOFF_MAX_MS   = 30000;
+constexpr uint32_t BACKOFF_MAX_MS = 30000;
 
 struct IoTMqttState {
-  WiFiClientSecure net;           // TLS socket
-  PubSubClient mqtt;              // MQTT on top of the TLS socket
+  WiFiClientSecure net;// TLS socket
+  PubSubClient mqtt;// MQTT on top of the TLS socket
   String teamId;
   String topicTelemetry;
   String topicSig;
@@ -73,22 +73,22 @@ inline void configureMqtt() {
   st.mqtt.setServer(creds.mqttHost.c_str(), MQTT_PORT);   // pointer kept: creds must stay put
   st.mqtt.setKeepAlive(MQTT_KEEPALIVE_S);
   st.mqtt.setSocketTimeout(5);
-  st.mqtt.setBufferSize(512);   // telemetry + a 128-char signature
+  st.mqtt.setBufferSize(512); // telemetry + a 128-char signature
 }
 
 inline const char* mqttStateText(int s) {
   switch (s) {
-    case MQTT_CONNECTION_TIMEOUT:      return "-4 CONNECTION_TIMEOUT (no answer: host/port/firewall?)";
-    case MQTT_CONNECTION_LOST:         return "-3 CONNECTION_LOST (network dropped)";
-    case MQTT_CONNECT_FAILED:          return "-2 CONNECT_FAILED (TCP/TLS failed: see the TLS error line)";
-    case MQTT_DISCONNECTED:            return "-1 DISCONNECTED";
-    case MQTT_CONNECTED:               return "0 CONNECTED";
-    case MQTT_CONNECT_BAD_PROTOCOL:    return "1 BAD_PROTOCOL";
-    case MQTT_CONNECT_BAD_CLIENT_ID:   return "2 BAD_CLIENT_ID";
-    case MQTT_CONNECT_UNAVAILABLE:     return "3 UNAVAILABLE (broker busy)";
+    case MQTT_CONNECTION_TIMEOUT: return "-4 CONNECTION_TIMEOUT (no answer: host/port/firewall?)";
+    case MQTT_CONNECTION_LOST: return "-3 CONNECTION_LOST (network dropped)";
+    case MQTT_CONNECT_FAILED: return "-2 CONNECT_FAILED (TCP/TLS failed: see the TLS error line)";
+    case MQTT_DISCONNECTED: return "-1 DISCONNECTED";
+    case MQTT_CONNECTED: return "0 CONNECTED";
+    case MQTT_CONNECT_BAD_PROTOCOL: return "1 BAD_PROTOCOL";
+    case MQTT_CONNECT_BAD_CLIENT_ID: return "2 BAD_CLIENT_ID";
+    case MQTT_CONNECT_UNAVAILABLE: return "3 UNAVAILABLE (broker busy)";
     case MQTT_CONNECT_BAD_CREDENTIALS: return "4 BAD_CREDENTIALS (username/password)";
-    case MQTT_CONNECT_UNAUTHORIZED:    return "5 UNAUTHORIZED (credential lacks permission)";
-    default:                           return "unknown";
+    case MQTT_CONNECT_UNAUTHORIZED: return "5 UNAUTHORIZED (credential lacks permission)";
+    default: return "unknown";
   }
 }
 
@@ -108,7 +108,6 @@ inline bool mqttConnect() {
                             creds.mqttUser.c_str(), creds.mqttPass.c_str(),
                             st.topicStatus.c_str(), 1, true, "offline");
   if (!ok) {
-    // Why did TLS fail? With the wrong CA this prints an X509 verification error.
     char err[128];
     int code = st.net.lastError(err, sizeof err);
     if (code != 0) {
