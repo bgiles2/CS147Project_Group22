@@ -2,8 +2,6 @@
 #include <Arduino.h>
 
 // -----------------------------------------------------------------------------
-// Serial helpers for provisioning (Lab 5). Given code: you do not need to edit it.
-//
 // These functions BLOCK while they wait for you to type. That is fine here because
 // they only run during setup() or when you ask for provisioning. Never call them
 // from the normal loop() path.

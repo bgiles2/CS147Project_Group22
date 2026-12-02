@@ -6,7 +6,7 @@
 #include "iot_pins.h"
 
 // -----------------------------------------------------------------------------
-// Part C: ATECC608A hardware signing (read-only config inspection, never locks).
+// ATECC608A hardware signing (read-only config inspection, never locks)
 // -----------------------------------------------------------------------------
 
 // Bytes -> lowercase hex. out needs 2*len + 1 chars.
@@ -58,7 +58,7 @@ inline void initSecureElement() {
     return;
   }
 
-  st.atecc.generatePublicKey(0, false);   // populates atecc.publicKey64Bytes
+  st.atecc.generatePublicKey(0, false); // populates atecc.publicKey64Bytes
   for (int i = 0; i < 64; i++) {
     st.devicePubKey[i] = st.atecc.publicKey64Bytes[i];
   }

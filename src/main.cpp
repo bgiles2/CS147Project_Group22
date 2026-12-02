@@ -9,21 +9,6 @@
 #include "iot_telemetry.h"
 #include "iot_serial_console.h"
 
-// Lab 6: Harden It.
-//   Part A: TLS with the broker certificate verified against ISRG Root X1 (setCACert).
-//   Part B: credentials stay in NVS, typed once over Serial, never in the repository.
-//   Part C: every reading is signed with the device key inside the ATECC608A (slot 0).
-//
-// Topics (replace T00 with your team ID):
-//   iot/T00/telemetry      JSON, every PERIOD_MS (the exact bytes that get signed)
-//   iot/T00/telemetry/sig  {"seq":42,"alg":"ES256","sig":"<128 hex chars = r||s>"}
-//   iot/T00/pubkey         <128 hex chars = X||Y>, retained: the P-256 public key of slot 0
-//   iot/T00/status         "online" / "offline", retained, "offline" is the Last Will
-//
-// Serial commands at startup:   PROVISION (re-enter credentials), FORGET (erase them)
-// Serial commands while running: HELP, STATUS, PUB, PUBKEY, CA GOOD, CA WRONG, PROVISION, FORGET
-
-// ---------------- Team settings (not secret) ----------------
 #define TEAM_ID "T22"
 
 void setup() {

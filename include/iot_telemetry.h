@@ -15,23 +15,24 @@
 constexpr uint32_t PERIOD_MS = 10000; // periodic MQTT publish interval
 constexpr float ACCEL_LSB_PER_G = 8192.0f; // +/-4 g (MPU6050_ACCEL_FS_4)
 
-// Motion / vibration detection parameters
-constexpr uint32_t SAMPLE_MS = 20; // 50 Hz
+//motion/vibration detection parameters
+constexpr uint32_t SAMPLE_MS = 20; //reads sensor every 20ms
 constexpr float VIB_ALPHA = 0.05f;// smoothing for vibration level
 constexpr float MOVE_HIGH_G = 0.020f;// above this = moving
 constexpr float MOVE_LOW_G = 0.010f;// below this = still
 
+//values for when
 // DEMO_MODE 1 = short timings for shaking the board by hand.
 // DEMO_MODE 0 = real washer (longer quiet windows for fill/soak/drain).
 #ifndef DEMO_MODE
-#define DEMO_MODE 1
+#define DEMO_MODE 1 //must change value 0 for real washing machine use
 #endif
 
 #if DEMO_MODE
-constexpr uint32_t START_MS = 5000;// motion this long = cycle started
-constexpr uint32_t DONE_QUIET_MS = 5000;// quiet this long = cycle finished
+constexpr uint32_t START_MS = 5000;// 5 seconds of motion = cycle started
+constexpr uint32_t DONE_QUIET_MS = 5000;// 5 seconds of no motion = cycle finished
 #else
-constexpr uint32_t START_MS = 30000; // 30 s of motion = cycle started
+constexpr uint32_t START_MS = 30000; //30 s of motion = cycle started
 constexpr uint32_t DONE_QUIET_MS = 180000; // 3 min of quiet = cycle finished
 #endif
 
@@ -53,11 +54,13 @@ inline const char* vibrationStateName(VibrationState s) {
   return "UNKNOWN";
 }
 
+//this is the dashboard where information is stored and remembered
+//constantly updating and relies directly on its own previous values
 struct IoTTelemetryState {
   MPU6050 mpu;
   bool mpuOk = false;
 
-  // Vibration / cycle tracking
+  //vibration/cyclecycle tracking
   VibrationState state = VibrationState::IDLE;
   float restMag = 1.0f;   // |a| at rest, about 1 g
   float vibrationG = 0.0f;   // smoothed vibration level, in g
@@ -83,15 +86,20 @@ inline IoTTelemetryState& iotTelemetry() {
   return state;
 }
 
+//Translates hardware numbers into
 inline bool readAccelG(AccelG& a) {
-  auto& st = iotTelemetry();
+  auto& st = iotTelemetry(); //
   int16_t ax = 0, ay = 0, az = 0;
   st.mpu.getAcceleration(&ax, &ay, &az);
-  if (ax == 0 && ay == 0 && az == 0) return false;
+
+  //sanity check to see if its returning real values
+  if (ax == 0 && ay == 0 && az == 0)
+    return false;
+  //convert raw integers into gravity values and
   a.x = ax / ACCEL_LSB_PER_G;
   a.y = ay / ACCEL_LSB_PER_G;
   a.z = az / ACCEL_LSB_PER_G;
-  return true;
+  return true; //returns true if converted values are properly stored for
 }
 
 inline bool mpuBegin() {
@@ -121,6 +129,7 @@ inline bool mpuBegin() {
   return ok;
 }
 
+//determines the "resting state" before the it starts watching for vibations
 inline void calibrateVibration() {
   auto& st = iotTelemetry();
   Serial.println("Calibrating MPU-6050...");
@@ -219,7 +228,7 @@ inline bool publishDoneAlert() {
 
   char buf[128];
   snprintf(buf, sizeof buf,
-           "{\"state\":\"DONE\",\"event\":\"cycle_complete\",\"uptime_s\":%lu}",
+           "Washing Machine Cycle is Complete!",
            (unsigned long)(millis() / 1000));
 
   bool ok = mq.mqtt.publish(mq.topicDone.c_str(), buf, false);
@@ -231,12 +240,13 @@ inline bool publishDoneAlert() {
   return ok;
 }
 
-// Call every loop() iteration to sample at 50 Hz, run the state machine, and
-// retry MPU init if the sensor wasn't detected at boot.
+//called every loop() iteration
+//The function that decides if the washing machine is running or not
 inline void updateTelemetry() {
-  auto& st = iotTelemetry();
-  uint32_t now = millis();
+  auto& st = iotTelemetry(); //grabs shared memory
+  uint32_t now = millis(); //current time
 
+  //IF SENSOR DISCONNECTS, AUTO-RECONNECT
   if (!st.mpuOk) {
     if (now - st.lastMpuRetryMs >= MPU_RETRY_MS) {
       st.lastMpuRetryMs = now;
@@ -246,48 +256,77 @@ inline void updateTelemetry() {
     return;
   }
 
-  if (now - st.lastSampleMs < SAMPLE_MS) return;
-  st.lastSampleMs = now;
+  //if the last sample time is less than 20 milliseconds,
+  //skip sensor reading until 20ms or longer
+  if (now - st.lastSampleMs < SAMPLE_MS)
+    return;
+  st.lastSampleMs = now; //update time since last sample
 
-  AccelG a;
-  if (!readAccelG(a)) return;
+  //sensor reading
+  AccelG a; //gets
+  //read latest x, y, and z values
+  if (!readAccelG(a))
+    return; //return if unable to read
 
+  //use newly updated values and combine the value into a 3D total force number
   float mag = sqrtf(a.x * a.x + a.y * a.y + a.z * a.z);
+  //subtract resting gravity baseline so only extra shaking remains
   float dev = fabsf(mag - st.restMag);
+  // returns the smooth vibration level by using raw shake and previous shake
+  //so if 
+  //it slowly approaches the 0 or 1g, to determine that true status of the vibration
   st.vibrationG = VIB_ALPHA * dev + (1.0f - VIB_ALPHA) * st.vibrationG;
 
-  bool wasMoving = st.moving;
-  if (!st.moving && st.vibrationG > MOVE_HIGH_G) st.moving = true;
-  if (st.moving  && st.vibrationG < MOVE_LOW_G)  st.moving = false;
 
+  //snapshot of whether the machine was moving 20ms ago
+  bool wasMoving = st.moving;
+  //if machine is OFF, it has to shake harder than .020g to be ON
+  //update the dashboard based on this
+  if (!st.moving && (st.vibrationG > MOVE_HIGH_G)) st.moving = true;
+  //if machine is ON, it has to shake below 0.010g to be OFF
+  //update the dashboard based on this
+  if (st.moving && (st.vibrationG < MOVE_LOW_G))  st.moving = false;
+
+  //if machine is MOVING,
+  //update now and the last motion check time for the next call
   if (st.moving) {
-    if (!wasMoving) st.motionStartMs = now;
+    if (!wasMoving)
+      st.motionStartMs = now;
     st.lastMotionMs = now;
   }
 
+  //states information to update the telemetry payload
   VibrationState prevState = st.state;
   switch (st.state) {
+    //change state to RUNNING (from IDLE) if machine is currently shaking
+    //and it has been continuously for longer than the required startup time
     case VibrationState::IDLE:
-      if (st.moving && now - st.motionStartMs > START_MS) {
+      if (st.moving && ((now - st.motionStartMs) > START_MS)) {
         st.state = VibrationState::RUNNING;
         Serial.println("Cycle STARTED");
       }
       break;
+    //change state to DONE (from RUNNING) if machine is NOT shaking anymore
+    //and it has been silent (now - st.lastMotionMs()) for longer than specified DONE time (3min or 5sec)
     case VibrationState::RUNNING:
-      if (!st.moving && now - st.lastMotionMs > DONE_QUIET_MS) {
+      if (!st.moving && ((now - st.lastMotionMs) > DONE_QUIET_MS)) {
         st.state = VibrationState::DONE;
         st.doneMs = now;
         Serial.println("Cycle DONE");
       }
       break;
+    //change state to IDLE (from DONE) if machine is moving
+    //or the time since its been done is longer than the ALERT time (10sec)
     case VibrationState::DONE:
-      if (st.moving || now - st.doneMs > ALERT_MS) {
+      if (st.moving || ((now - st.doneMs) > ALERT_MS)) {
         st.state = VibrationState::IDLE;
         Serial.println("Cycle alert DONE -> back to IDLE");
       }
       break;
   }
 
+  //Local alert
+  //turns on LED (HIGH) if VibrationState is DONE
   digitalWrite(IoTPins::LED_1, st.state == VibrationState::DONE ? HIGH : LOW);
 
   // Immediately publish signed telemetry on state transitions so short
