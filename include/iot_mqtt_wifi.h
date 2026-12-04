@@ -25,6 +25,8 @@ struct IoTMqttState {
   String topicSig;
   String topicPubkey;
   String topicStatus;
+  String topicAlert; // retained: latest DONE / ESCALATE / UNLOADED event (phone subscribes here)
+  String topicAlertSig; // retained: ATECC608A signature of the alert payload
   String clientId;
   uint32_t backoffMs = BACKOFF_START_MS;
   uint32_t lastMqttTry = 0;
@@ -45,6 +47,8 @@ inline void initMqtt(const char* teamId) {
   st.topicSig = String("iot/") + teamId + "/telemetry/sig";
   st.topicPubkey = String("iot/") + teamId + "/pubkey";
   st.topicStatus = String("iot/") + teamId + "/status";
+  st.topicAlert = String("iot/") + teamId + "/alert";
+  st.topicAlertSig = String("iot/") + teamId + "/alert/sig";
 
   uint64_t chip = ESP.getEfuseMac();
   char idbuf[32];

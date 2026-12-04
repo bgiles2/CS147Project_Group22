@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <esp_task_wdt.h>
 #include "iot_common.h"
 #include "iot_display.h"
 #include "iot_provision.h"
@@ -10,6 +11,11 @@
 #include "iot_serial_console.h"
 
 #define TEAM_ID "T22"
+
+// If loop() stops returning for this long (hung I2C read, stuck TLS call...),
+// the task watchdog reboots the board. The reboot shows up in telemetry as
+// reset:"TASK_WDT" with a new boot number, so the gap can be explained.
+constexpr uint32_t WDT_TIMEOUT_S = 30;
 
 void setup() {
   iotStartSerial();
@@ -40,9 +46,14 @@ void setup() {
   initWiFi();
   configureMqtt();
   printHelp();
+
+  // Started last: provisioning above waits on a human for as long as it takes.
+  esp_task_wdt_init(WDT_TIMEOUT_S, true);   // true = panic + reboot on timeout
+  esp_task_wdt_add(NULL);                   // watch the loop() task
 }
 
 void loop() {
+  esp_task_wdt_reset();
   pollConsole();
   maintainWiFi();
   maintainMqtt();
@@ -58,12 +69,21 @@ void loop() {
 
   static uint32_t lastDraw = 0;
   if (iotEvery(1000, lastDraw)) {
-    const bool w = isWiFiConnected();
-    //display
-    iotDisplayLines(String("Washing Machine Sensor  ") + TEAM_ID,
-                    w ? String("WiFi ok") : String("WiFi: down"),
-                    mqttConnected() ? String("TLS verified") : String("MQTT: retrying"),
-                    iotEcc().signing ? "signed " + String((unsigned long)iotEcc().sigOk)
-                                     : String("not signing"));
+    //display: title, washer state, vibration level, connection status
+    const auto& tel = iotTelemetry();
+    String stateLine;
+    if (!tel.mpuOk) {
+      stateLine = "SENSOR MISSING";
+    } else if (tel.state == VibrationState::DONE) {
+      stateLine = tel.escalated ? "DONE! UNLOAD NOW" : "DONE - unload";
+    } else {
+      stateLine = vibrationStateName(tel.state);
+    }
+    iotDisplayLines(String("Washer ") + TEAM_ID,
+                    stateLine,
+                    String("vib ") + String(tel.vibrationG, 4) + " g",
+                    String(isWiFiConnected() ? "WiFi ok" : "WiFi --") +
+                        (mqttConnected() ? " MQTT ok" : " MQTT --") +
+                        (iotEcc().signing ? " sig" : ""));
   }
 }

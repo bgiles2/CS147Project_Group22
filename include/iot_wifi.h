@@ -21,6 +21,12 @@ inline int wifiRssi() {
   return (int)WiFi.RSSI();
 }
 
+// Number of times the Wi-Fi link dropped since boot (reported in telemetry).
+inline uint32_t& wifiDrops() {
+  static uint32_t drops = 0;
+  return drops;
+}
+
 inline void maintainWiFi() {
   static uint32_t lastBegin = 0;
   static bool started = false;
@@ -35,6 +41,7 @@ inline void maintainWiFi() {
   }
   if (!up && wasUp) {
     Serial.println("Wi-Fi: connection lost");
+    wifiDrops()++;
   }
   wasUp = up;
 
