@@ -9,7 +9,7 @@ inline void iotStartSerial() {
   delay(600);
   Serial.println();
   Serial.println("========================================");
-  Serial.print("Washing Machine Sensor");
+  Serial.println("Washing Machine Sensor");
   Serial.println("========================================");
 }
 
