@@ -1,16 +1,5 @@
 #pragma once
-// Root CA certificates for TLS server verification (Lab 6).
-//
-// HiveMQ Cloud uses Let's Encrypt certificates, so the chain ends at ISRG Root X1.
-// Check it yourself (Part A):  openssl s_client -connect <your-cluster>.s1.eu.hivemq.cloud:8883 -showcerts
-// Source of the PEM: https://letsencrypt.org/certs/isrgrootx1.pem
-// SHA-256 fingerprint: 96:BC:EC:06:26:49:76:F3:74:60:77:9A:CF:28:C5:A7:CF:E8:A3:C0:AA:E1:1A:8F:FC:EE:05:C0:BD:DF:08:C6
-// Valid until Jun 4 2035. A root CA certificate is public: it is fine to commit it.
-
-// TODO 1: replace the placeholder below with the ISRG Root X1 certificate (PEM), one
-//         quoted line per PEM line, each ending in \n, exactly like WRONG_CA_PEM below.
-//         Get it from https://letsencrypt.org/certs/isrgrootx1.pem and check its fingerprint
-//         (Part A, step 2). With the placeholder, the TLS handshake cannot succeed.
+// Root CA certificates for TLS server verification
 static const char ISRG_ROOT_X1_PEM[] =
 "-----BEGIN CERTIFICATE-----\n"
 "MIIDjjCCAnagAwIBAgIQAzrx5qcRqaC7KGSxHQn65TANBgkqhkiG9w0BAQsFADBh\n"

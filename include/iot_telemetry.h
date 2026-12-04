@@ -113,7 +113,7 @@ inline bool mpuBegin() {
   }
 
   st.mpu.initialize();
-  st.mpu.setDLPFMode(MPU6050_DLPF_BW_42);            // ~44 Hz low-pass filter
+  st.mpu.setDLPFMode(MPU6050_DLPF_BW_42); // ~44 Hz low-pass filter
   st.mpu.setFullScaleAccelRange(MPU6050_ACCEL_FS_4); // +/-4 g (8192 LSB/g)
 
   uint8_t devId = st.mpu.getDeviceID();
@@ -193,8 +193,9 @@ inline bool publishTelemetry() {
   snprintf(buf, sizeof buf,
            "{\"seq\":%lu,\"vib_g\":%s,\"moving\":%s,\"state\":%s,\"rssi\":%d,\"uptime_s\":%lu}",
            (unsigned long)(++st.seqNo), vib, movStr, stateStr, wifiRssi(),
-           (unsigned long)(millis() / 1000));
+           (unsigned long)(millis() / 1000)); //on mobile device update subscribed topic rule to be set to on notify when state == "DONE"
 
+  //bool variable "ok" to confirm if mqtt payload successfully published
   bool ok = mq.mqtt.publish(mq.topicTelemetry.c_str(), buf, false);
   if (ok) st.pubOk++; else st.pubFail++;
 
@@ -219,24 +220,6 @@ inline bool publishTelemetry() {
       ecc.sigFail++;
     }
   }
-  return ok;
-}
-
-inline bool publishDoneAlert() {
-  auto& mq = iotMqtt();
-  if (!mq.mqtt.connected()) return false;
-
-  char buf[128];
-  snprintf(buf, sizeof buf,
-           "Washing Machine Cycle is Complete!",
-           (unsigned long)(millis() / 1000));
-
-  bool ok = mq.mqtt.publish(mq.topicDone.c_str(), buf, false);
-
-  Serial.print(ok ? "PUB DONE " : "PUB DONE FAILED ");
-  Serial.print(mq.topicDone);
-  Serial.print("  ");
-  Serial.println(buf);
   return ok;
 }
 
@@ -328,16 +311,4 @@ inline void updateTelemetry() {
   //Local alert
   //turns on LED (HIGH) if VibrationState is DONE
   digitalWrite(IoTPins::LED_1, st.state == VibrationState::DONE ? HIGH : LOW);
-
-  // Immediately publish signed telemetry on state transitions so short
-  // RUNNING/DONE events aren't missed between 10 s periodic publishes.
-  if (st.state != prevState) {
-    publishTelemetry();
-  }
-  if (st.state != prevState) {
-    publishTelemetry();
-    if (st.state == VibrationState::DONE) {
-      publishDoneAlert();
-    }
-  }
 }

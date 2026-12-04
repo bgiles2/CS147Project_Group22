@@ -59,7 +59,8 @@ void loop() {
   static uint32_t lastDraw = 0;
   if (iotEvery(1000, lastDraw)) {
     const bool w = isWiFiConnected();
-    iotDisplayLines(String("Lab 6  ") + TEAM_ID,
+    //display
+    iotDisplayLines(String("Washing Machine Sensor  ") + TEAM_ID,
                     w ? String("WiFi ok") : String("WiFi: down"),
                     mqttConnected() ? String("TLS verified") : String("MQTT: retrying"),
                     iotEcc().signing ? "signed " + String((unsigned long)iotEcc().sigOk)

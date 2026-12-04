@@ -12,7 +12,7 @@
 // Part A: MQTT over TLS with broker certificate verification and backoff retry.
 // -----------------------------------------------------------------------------
 
-constexpr uint16_t MQTT_PORT = 8883;// MQTT over TLS
+constexpr uint16_t MQTT_PORT = 8883; // MQTT over TLS
 constexpr uint16_t MQTT_KEEPALIVE_S = 15;
 constexpr uint32_t BACKOFF_START_MS = 1000;
 constexpr uint32_t BACKOFF_MAX_MS = 30000;
@@ -25,7 +25,6 @@ struct IoTMqttState {
   String topicSig;
   String topicPubkey;
   String topicStatus;
-  String topicDone;
   String clientId;
   uint32_t backoffMs = BACKOFF_START_MS;
   uint32_t lastMqttTry = 0;
@@ -41,12 +40,11 @@ inline IoTMqttState& iotMqtt() {
 
 inline void initMqtt(const char* teamId) {
   auto& st = iotMqtt();
-  st.teamId         = teamId;
+  st.teamId = teamId;
   st.topicTelemetry = String("iot/") + teamId + "/telemetry";
-  st.topicSig       = String("iot/") + teamId + "/telemetry/sig";
+  st.topicSig = String("iot/") + teamId + "/telemetry/sig";
   st.topicPubkey = String("iot/") + teamId + "/pubkey";
   st.topicStatus = String("iot/") + teamId + "/status";
-  st.topicDone = String("iot/") + teamId +"/telemetry/done";
 
   uint64_t chip = ESP.getEfuseMac();
   char idbuf[32];
