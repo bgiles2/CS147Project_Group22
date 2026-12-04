@@ -20,10 +20,10 @@ inline void toHex(const uint8_t* data, size_t len, char* out) {
 }
 
 struct IoTSecureElementState {
-  ATECCX08A atecc;
-  bool signing = false;        // true only if the chip is locked (provisioned) and key read
-  uint8_t devicePubKey[64] = {0};   // X||Y of the slot 0 key
-  uint32_t sigOk = 0;
+  ATECCX08A atecc; //initialize the co-processor
+  bool signing = false; // true only if the chip is locked (provisioned) and key read
+  uint8_t devicePubKey[64] = {0}; //caches the public key (from the private key)
+  uint32_t sigOk = 0; //counts the valid signatures
   uint32_t sigFail = 0;
 };
 
@@ -39,7 +39,7 @@ inline void initSecureElement() {
     return;
   }
 
-  // Read-only inspection of the configuration zone (never write or lock).
+  //read-only inspection of the configuration zone (never write or lock).
   st.atecc.readConfigZone(false);
   char serialHex[2 * SERIAL_NUMBER_SIZE + 1];
   toHex(st.atecc.serialNumber, SERIAL_NUMBER_SIZE, serialHex);
